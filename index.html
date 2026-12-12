@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hồ Mây · Du thuyền trên hồ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23142f39'/%3E%3Cpath d='M3 21l8-11 4 6 6-10 8 15M6 25q5-2 10 0t10 0' fill='none' stroke='%23ffe2a7' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1b343b;color:#fff9ea;font:15px Arial,sans-serif;overflow:hidden;--edge:clamp(16px,3vw,50px)}
+canvas{display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#hud{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#09202f66,transparent 22%,transparent 74%,#05151877);transition:opacity .4s}
+header,footer{position:absolute;left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between}
+header{top:var(--edge)}
+footer{bottom:var(--edge)}
+h1,nav,button,.score{display:flex;align-items:center;gap:11px}
+h1{font:normal 34px Georgia,serif;margin:0;letter-spacing:-1px;text-shadow:0 2px 10px #142e3988}
+svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+h1 svg{width:49px;height:42px;stroke-width:1.8}
+button{pointer-events:auto;border:1px solid #ffffff50;color:inherit;background:#10252e66;backdrop-filter:blur(13px);border-radius:32px;justify-content:center;height:46px;min-width:46px;padding:0;cursor:pointer;font:500 14px Arial;transition:.2s}
+button:hover,button[aria-pressed=true]{background:#fff5dc;color:#233335;transform:translateY(-2px)}
+button:active{transform:scale(.95)}
+.wide{padding:0 19px}
+#compass{position:absolute;top:var(--edge);left:50%;transform:translateX(-50%);width:310px;height:56px;overflow:hidden;mask-image:linear-gradient(90deg,transparent,black 22%,black 78%,transparent);text-shadow:0 1px 4px #243a44;font-size:12px}
+#scale{position:absolute;left:50%;will-change:transform}
+#scale span{position:absolute;top:5px;text-align:center;width:40px;margin-left:-20px}
+#scale span:after{display:block;content:"";width:1px;height:6px;background:#fff9;position:absolute;left:20px;top:22px}
+#scale span.major:after{height:12px;background:white}
+#compass:after{content:"";position:absolute;bottom:3px;left:calc(50% - 5px);border:5px solid transparent;border-bottom:8px solid #ffdc91}
+.score{color:#ffe2a7;font:17px Georgia;padding-left:9px;text-shadow:0 1px 4px #121c1e}
+.score svg{width:24px;height:28px}
+dialog{max-width:min(390px,90vw);border:1px solid #fff4;background:#132a31ed;color:inherit;border-radius:22px;padding:27px;line-height:1.6;backdrop-filter:blur(18px)}
+dialog::backdrop{background:#07171e44}
+dialog h2{font:30px Georgia;margin:0}
+dialog button{margin:auto;width:100%}
+#notice{position:absolute;top:17%;width:100%;text-align:center;text-shadow:0 1px 6px black;transition:.4s}
+@media(max-width:740px){#compass{top:76px;width:200px}h1{font-size:25px;gap:6px}h1 svg{width:36px}nav{gap:6px}.wide{padding:0 13px}#help span{display:none}#help{padding:0}button{min-width:44px;height:44px}.score{gap:4px;font-size:15px}#notice{top:25%}}
+@media(max-width:800px){#compass{width:180px}}
+@media(max-width:360px){h1 svg{display:none}h1{font-size:22px}}
+#journal{width:min(660px,94vw);max-width:none;padding:24px}
+#journal p{margin:8px 0 18px;color:#e0e9df}
+#journal h2{display:flex;align-items:center;justify-content:space-between}
+#total{font:18px Georgia;color:#ffe2a7}
+#album{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+#album article{display:flex;flex-direction:column;gap:6px}
+#album b{font:20px Georgia}
+#album small{color:#d0e0df;font-size:14px}
+#album img,#album .empty{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:10px;background:#06191e85}
+#album .empty{display:grid;place-items:center;color:#c5d6d4;border:1px dashed #ffffff47}
+#album svg{width:55px;height:55px;stroke-width:1}
+#album .zoom{height:auto;background:none;border:0;border-radius:10px;cursor:zoom-in}
+#viewer{width:max-content;max-width:94vw;padding:12px}
+#viewer img{display:block;max-width:86vw;max-height:70dvh;border-radius:12px;margin-bottom:12px}
+@media(max-width:600px){
+  #book span{display:none}#book{padding:0}
+  #album{grid-template-columns:1fr}
+  #album article{display:grid;grid-template-columns:34% 1fr;column-gap:14px}
+  #album article>:first-child{grid-row:span 2}
+  #album b{align-self:end}#journal{padding:18px}
+}
+@media(max-width:360px){.score{padding:0}.score svg{display:none}#drift{padding:0 9px}}
+</style>
+<canvas aria-label="Hồ Mây, kéo để ngắm cảnh"></canvas>
+<div id="hud">
+<header>
+<h1><svg viewBox="0 0 54 44"><path d="M2 29 16 10l6 8L32 4l20 25M11 29l11-11 7 9m-4-13 6 3 4-4 5 4M6 34q10-3 21 0t21 0m-36 6q6-2 15 0t15 0"/><circle cx="7" cy="8" r="3"/></svg>Hồ Mây</h1>
+<nav>
+<button id="night" title="Đêm trăng (N)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z M17 3v6m-3-3h6"/></svg></button>
+<button id="sound" title="Bật âm thanh" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" d="m17 10 5 5m0-5-5 5"/></svg></button>
+<button id="photo" title="Chụp và tải ảnh (P)"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4q1 0 1 2v10q0 1-2 1H4q-2 0-2-2V9q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button id="full" title="Toàn màn hình"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+</nav>
+</header>
+<div id="compass" aria-hidden="true"><div id="scale"></div></div>
+<div id="notice" role="status">Đang mở cảnh hồ…</div>
+<footer>
+<nav><button class="wide" id="drift" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"/></svg>Tự trôi</button>
+<div class="score" title="Hoa đăng đã thắp"><svg viewBox="0 0 26 28"><path d="M2 18h22l-5 6H7zM13 18q-8-3 0-15 8 12 0 15ZM9 17l-6-7 6 2m8 5 6-7-6 2"/></svg><span id="count">0 / 8</span></div></nav>
+<nav><button id="book" class="wide" title="Nhật ký ảnh (J)"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg><span>Nhật ký</span></button>
+<button id="help" class="wide" title="Hướng dẫn"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.2M9 9h.2M13 9h.2M17 9h.2M5 12h.2M9 12h.2M13 12h.2M17 12h.2M8 15h8"/></svg><span>Hướng dẫn</span></button>
+<button id="hide" title="Ẩn giao diện (H)"><svg viewBox="0 0 24 24"><path d="M2 12Q12-2 22 12 12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></nav>
+</footer>
+</div>
+<dialog><h2>Chèo trên Hồ Mây</h2>
+<p>Dùng <b>W / S</b> để tiến, lùi và <b>A / D</b> để rẽ. Bạn cũng có thể dùng các phím mũi tên.</p>
+<p>Kéo để nhìn quanh. Chạm vào mặt hồ để chèo tới đó. Chọn <b>Tự trôi</b> để thuyền tự đi qua các hoa đăng.</p>
+<p>Đến gần để thắp sáng cả 8 đèn. Không giới hạn thời gian.</p>
+<p>Nhấn <b>P</b> để chụp và tải ảnh. Mở <b>Nhật ký (J)</b> để tìm gợi ý chụp động vật.</p>
+<p>Nhấn <b>N</b> để đổi giữa hoàng hôn và đêm trăng. Nhấn <b>R</b> để nhìn thẳng. Nhấn <b>H</b> để ẩn giao diện, chạm màn hình để hiện lại.</p>
+<button autofocus>Tiếp tục</button></dialog>
+<dialog id="journal" aria-labelledby="journalTitle">
+<h2 id="journalTitle">Nhật ký ảnh <span id="total">0 / 3</span></h2>
+<p>Đưa con vật vào khung hình và nhấn máy ảnh hoặc phím P. Nhật ký giữ ảnh đầu tiên của mỗi loài trên trình duyệt này.</p>
+<div id="album">
+<article><div class="empty"><svg viewBox="0 0 48 48"><path d="M2 16q15-3 22 10 9-13 22-10-14 2-22 16Q15 18 2 16Z"/></svg></div><b>Chim hồ</b><small>Nhìn lên phía đỉnh núi lúc hoàng hôn.</small></article>
+<article><div class="empty"><svg viewBox="0 0 48 48"><path d="M4 27q11-19 29-5l10-8-1 17-9-5Q17 39 4 27Zm13-9 5-6 5 7"/><circle cx="13" cy="24" r="1"/></svg></div><b>Cá nhảy</b><small>Để ý vòng sóng trước mũi thuyền.</small></article>
+<article><div class="empty"><svg viewBox="0 0 48 48"><path d="M24 6q1 16 14 18-13 2-14 18-2-16-14-18Q22 22 24 6ZM38 5v9m-5-4h10M8 32v8m-4-4h8"/></svg></div><b>Đom đóm</b><small>Bật đêm trăng rồi tìm quanh hoa đăng.</small></article>
+</div>
+<button autofocus>Trở lại hồ</button></dialog>
+<dialog id="viewer" aria-label="Xem ảnh"><img alt=""><button autofocus>Về nhật ký</button></dialog>
+<script type="module" src="game.js"></script>
+</html>
